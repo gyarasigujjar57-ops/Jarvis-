@@ -1,0 +1,69 @@
+name: Replace Jarvis with complete OpenDroid source
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/replace-with-opendroid.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: jarvis-opendroid-source-import
+  cancel-in-progress: false
+
+jobs:
+  replace-repository-source:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout current Jarvis repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Download the exact OpenDroid upstream revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch main https://github.com/JMAN730/opendroid.git /tmp/opendroid
+          expected="9b471bcab61eee7151942ac4420aeec00fb62614"
+          actual="$(git -C /tmp/opendroid rev-parse HEAD)"
+          test "$actual" = "$expected"
+          if grep -q 'filter=lfs' /tmp/opendroid/.gitattributes 2>/dev/null; then
+            git lfs install --local
+            git -C /tmp/opendroid lfs pull
+          fi
+          echo "OpenDroid revision: $actual"
+          echo "Tracked upstream files: $(git -C /tmp/opendroid ls-files | wc -l)"
+          echo "Upstream license:"
+          head -n 3 /tmp/opendroid/LICENSE
+
+      - name: Replace all tracked Jarvis files with the complete upstream tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          rsync -a --delete --exclude='.git' /tmp/opendroid/ ./
+          diff -qr --exclude='.git' /tmp/opendroid ./
+          upstream_count="$(git -C /tmp/opendroid ls-files | wc -l)"
+          copied_count="$(find . -type f -not -path './.git/*' | wc -l)"
+          echo "Tracked upstream file count: $upstream_count"
+          echo "Copied working-tree file count: $copied_count"
+          test "$upstream_count" -eq "$copied_count"
+
+      - name: Commit complete OpenDroid source snapshot to Jarvis main
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No source changes detected."
+            exit 0
+          fi
+          git commit -m "Replace Jarvis files with complete OpenDroid upstream source"
+          git push origin HEAD:main
