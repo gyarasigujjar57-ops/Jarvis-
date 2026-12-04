@@ -1,0 +1,111 @@
+name: Import full upstream source trees
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/import-upstreams.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: jarvis-upstream-import-main
+  cancel-in-progress: false
+
+jobs:
+  import-openphoneuse:
+    name: "1/3 — Import OpenPhoneUse"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Jarvis and pinned upstreams
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          submodules: recursive
+          fetch-depth: 0
+          lfs: true
+      - name: Copy every upstream file without Git metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p upstream-source/OpenPhoneUse docs/import-manifests
+          rsync -a --delete --exclude='.git' vendor/OpenPhoneUse/ upstream-source/OpenPhoneUse/
+          diff -qr --exclude='.git' vendor/OpenPhoneUse upstream-source/OpenPhoneUse
+          find vendor/OpenPhoneUse -type f -print0 | sort -z | xargs -0 sha256sum > docs/import-manifests/OpenPhoneUse.sha256
+          source_files=$(find vendor/OpenPhoneUse -type f | wc -l)
+          copied_files=$(find upstream-source/OpenPhoneUse -type f | wc -l)
+          test "$source_files" -eq "$copied_files"
+          echo "OpenPhoneUse files copied: $copied_files"
+          git add upstream-source/OpenPhoneUse docs/import-manifests/OpenPhoneUse.sha256
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Import complete OpenPhoneUse source snapshot"
+            git push origin HEAD:main
+          fi
+
+  import-sherpa-onnx:
+    name: "2/3 — Import sherpa-onnx"
+    needs: import-openphoneuse
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout latest Jarvis and pinned upstreams
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          submodules: recursive
+          fetch-depth: 0
+          lfs: true
+      - name: Copy every upstream file without Git metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p upstream-source/sherpa-onnx docs/import-manifests
+          rsync -a --delete --exclude='.git' vendor/sherpa-onnx/ upstream-source/sherpa-onnx/
+          diff -qr --exclude='.git' vendor/sherpa-onnx upstream-source/sherpa-onnx
+          find vendor/sherpa-onnx -type f -print0 | sort -z | xargs -0 sha256sum > docs/import-manifests/sherpa-onnx.sha256
+          source_files=$(find vendor/sherpa-onnx -type f | wc -l)
+          copied_files=$(find upstream-source/sherpa-onnx -type f | wc -l)
+          test "$source_files" -eq "$copied_files"
+          echo "sherpa-onnx files copied: $copied_files"
+          git add upstream-source/sherpa-onnx docs/import-manifests/sherpa-onnx.sha256
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Import complete sherpa-onnx source snapshot"
+            git push origin HEAD:main
+          fi
+
+  import-opencut:
+    name: "3/3 — Import OpenCut"
+    needs: import-sherpa-onnx
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout latest Jarvis and pinned upstreams
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          submodules: recursive
+          fetch-depth: 0
+          lfs: true
+      - name: Copy every upstream file without Git metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p upstream-source/OpenCut docs/import-manifests
+          rsync -a --delete --exclude='.git' vendor/OpenCut/ upstream-source/OpenCut/
+          diff -qr --exclude='.git' vendor/OpenCut upstream-source/OpenCut
+          find vendor/OpenCut -type f -print0 | sort -z | xargs -0 sha256sum > docs/import-manifests/OpenCut.sha256
+          source_files=$(find vendor/OpenCut -type f | wc -l)
+          copied_files=$(find upstream-source/OpenCut -type f | wc -l)
+          test "$source_files" -eq "$copied_files"
+          echo "OpenCut files copied: $copied_files"
+          git add upstream-source/OpenCut docs/import-manifests/OpenCut.sha256
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Import complete OpenCut source snapshot"
+            git push origin HEAD:main
+          fi
