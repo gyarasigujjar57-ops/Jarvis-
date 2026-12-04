@@ -44,3 +44,11 @@ Boss + four task roles are orchestration modules inside Jarvis, not five separat
 - No fake always-on promise: Android microphone foreground-service rules and vendor battery management can interrupt background listening.
 - No hidden recording, auto-granting Accessibility, or bypassing OS permission dialogs.
 - No paid API key is embedded in source. Cloud use stays optional and user-configurable.
+
+## Imported source checkouts (2026-12-04)
+The following upstream repositories are now attached to this repository as pinned Git submodules, preserving their own source trees and licenses:
+- `vendor/OpenPhoneUse` — commit `550d6d8015b2e3c15abe2e6e6a951a8c21c7057d`
+- `vendor/sherpa-onnx` — commit `58294c2667663741d7a14a5d017f698583e473f4`
+- `vendor/OpenCut` — commit `89af7e7edeeebe432769064957f3d1a9deadcbb4`
+
+GitHub Actions workflow: `.github/workflows/source-pipeline.yml`. It checks out all three submodules and attempts to build the OpenPhoneUse debug APK as a separate upstream artifact. That artifact is not the unified Jarvis APK. The submodules being present means source has been attached; integration into one Android application, offline wake-word wiring, video editor embedding, and end-to-end device testing remain unfinished.
