@@ -62,6 +62,11 @@ jobs:
           set +o pipefail
           yes | "$SDKMANAGER" --licenses >/dev/null
           set -o pipefail
+          "$SDKMANAGER" --list --channel=3 | tee /tmp/android-sdk-packages.txt
+          echo "Available API 37 platform packages:"
+          grep -F "platforms;android-37" /tmp/android-sdk-packages.txt || true
+          echo "Available Build Tools 37 packages:"
+          grep -F "build-tools;37." /tmp/android-sdk-packages.txt || true
           "$SDKMANAGER" --install "platforms;android-37" "build-tools;37.0.0" --channel=3
 
       - name: Build phone-control upstream debug APK
