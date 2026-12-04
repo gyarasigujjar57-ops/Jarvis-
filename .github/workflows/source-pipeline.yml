@@ -35,13 +35,13 @@ jobs:
           test -f vendor/OpenPhoneUse/app/build.gradle.kts
           test -f vendor/sherpa-onnx/android/README.md
           test -f vendor/OpenCut/settings.gradle.kts
-          echo "All three upstream source repositories are checked out."
+          echo "All three upstream source repositories are checked out."\n          git -C vendor/OpenPhoneUse rev-parse HEAD\n          git -C vendor/sherpa-onnx rev-parse HEAD\n          git -C vendor/OpenCut rev-parse HEAD
 
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
