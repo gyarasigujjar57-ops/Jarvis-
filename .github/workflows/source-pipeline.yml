@@ -35,7 +35,10 @@ jobs:
           test -f vendor/OpenPhoneUse/app/build.gradle.kts
           test -f vendor/sherpa-onnx/android/README.md
           test -f vendor/OpenCut/settings.gradle.kts
-          echo "All three upstream source repositories are checked out."\n          git -C vendor/OpenPhoneUse rev-parse HEAD\n          git -C vendor/sherpa-onnx rev-parse HEAD\n          git -C vendor/OpenCut rev-parse HEAD
+          echo "All three upstream source repositories are checked out."
+          git -C vendor/OpenPhoneUse rev-parse HEAD
+          git -C vendor/sherpa-onnx rev-parse HEAD
+          git -C vendor/OpenCut rev-parse HEAD
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -47,8 +50,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          yes | sdkmanager --licenses >/dev/null
-          sdkmanager --install "platforms;android-37" "build-tools;37.0.0"
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            echo "Android SDK command-line tools not found at $SDKMANAGER"
+            find "$SDK_ROOT" -type f -name sdkmanager -print || true
+            exit 1
+          fi
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" --install "platforms;android-37" "build-tools;37.0.0"
 
       - name: Build phone-control upstream debug APK
         working-directory: vendor/OpenPhoneUse
