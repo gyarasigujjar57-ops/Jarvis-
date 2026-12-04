@@ -1,0 +1,64 @@
+name: Jarvis upstream source pipeline
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".gitmodules"
+      - ".github/workflows/source-pipeline.yml"
+      - "UPSTREAMS.md"
+  pull_request:
+    paths:
+      - ".gitmodules"
+      - ".github/workflows/source-pipeline.yml"
+      - "UPSTREAMS.md"
+
+permissions:
+  contents: read
+
+jobs:
+  fetch-and-validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Jarvis with original upstream repositories
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Verify upstream source checkouts
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f vendor/OpenPhoneUse/settings.gradle.kts
+          test -f vendor/OpenPhoneUse/app/build.gradle.kts
+          test -f vendor/sherpa-onnx/android/README.md
+          test -f vendor/OpenCut/settings.gradle.kts
+          echo "All three upstream source repositories are checked out."
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android 37 SDK for OpenPhoneUse
+        run: sdkmanager "platforms;android-37" "build-tools;37.0.0"
+
+      - name: Build phone-control upstream debug APK
+        working-directory: vendor/OpenPhoneUse
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleDebug
+
+      - name: Upload upstream debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: openphoneuse-debug-apk-not-jarvis
+          path: vendor/OpenPhoneUse/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7

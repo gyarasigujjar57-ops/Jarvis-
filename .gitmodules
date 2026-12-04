@@ -1,0 +1,9 @@
+[submodule "vendor/OpenPhoneUse"]
+	path = vendor/OpenPhoneUse
+	url = https://github.com/joungminsung/OpenPhoneUse.git
+[submodule "vendor/sherpa-onnx"]
+	path = vendor/sherpa-onnx
+	url = https://github.com/k2-fsa/sherpa-onnx.git
+[submodule "vendor/OpenCut"]
+	path = vendor/OpenCut
+	url = https://github.com/zaitxcode/opencut.git
