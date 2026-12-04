@@ -57,7 +57,11 @@ jobs:
             find "$SDK_ROOT" -type f -name sdkmanager -print || true
             exit 1
           fi
+          # sdkmanager exits normally after accepting licences; yes may receive
+          # SIGPIPE when sdkmanager closes stdin, so do not fail on that pipe.
+          set +o pipefail
           yes | "$SDKMANAGER" --licenses >/dev/null
+          set -o pipefail
           "$SDKMANAGER" --install "platforms;android-37" "build-tools;37.0.0"
 
       - name: Build phone-control upstream debug APK
